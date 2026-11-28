@@ -1,8 +1,9 @@
 {
   "name": "codex",
   "displayName": "Codex Skill",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Pure Skill (no 4x custom-agent overhead) to delegate read-only code review, adversarial design review, and coding tasks from Google Antigravity to local OpenAI Codex CLI.",
+  "logo": "assets/logo.svg",
   "author": "kk3ya03-star",
   "homepage": "https://github.com/kk3ya03-star/codex-skill-antigravity",
   "repository": "https://github.com/kk3ya03-star/codex-skill-antigravity",
