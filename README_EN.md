@@ -1,97 +1,52 @@
-<div align="center">
+![Codex Skill for Antigravity](assets/codex-skill-banner.svg)
 
-<img src="assets/codex-skill-banner.svg" alt="Codex Skill for Antigravity" width="100%" />
+# Codex Skill for Antigravity
 
-<br />
+[简体中文](README.md) | English
 
-<h1>Codex Skill for Antigravity</h1>
+`codex-skill-antigravity` is a pure skill plugin for Google Antigravity. It lets the Antigravity main Agent delegate read-only code reviews, adversarial design critiques, and coding tasks to your local OpenAI Codex CLI. The repository registers zero custom agents and loads `SKILL.md` only when you ask for Codex. That keeps quota usage at 1x.
 
-<p>
-  <strong>A lightweight OpenAI Codex CLI companion skill for Google Antigravity (Pure Skill · 1x Quota)</strong><br />
-  Read-Only Code Review · Adversarial Design Critique · Task Delegation · Windows &amp; PowerShell Hardened · Bidirectional Sandbox Transitions
-</p>
+It requires Node.js 18.18 or later and OpenAI Codex CLI 0.172 or later on Windows, macOS, and Linux. Current version is [v0.3.3](plugin.json) under the [MIT](LICENSE) license.
 
-<p>
-  <a href="plugin.json"><img src="https://img.shields.io/badge/version-v0.3.3-38BDF8?style=flat-square" alt="version v0.3.3" /></a>
-  <a href="#why-this-project"><img src="https://img.shields.io/badge/Antigravity-Pure%20Skill%20%C2%B7%201x%20Quota-10B981?style=flat-square" alt="Antigravity Pure Skill 1x Quota" /></a>
-  <img src="https://img.shields.io/badge/Codex%20CLI-%3E%3D0.172-6366F1?style=flat-square" alt="Codex CLI >= 0.172" />
-  <img src="https://img.shields.io/badge/Node-%3E%3D18.18-8B5CF6?style=flat-square" alt="Node >= 18.18" />
-  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-475569?style=flat-square" alt="Platform" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square" alt="MIT License" /></a>
-</p>
+## Why this project
 
-<p>
-  <a href="README.md">简体中文</a> ·
-  <strong>English</strong> ·
-  <a href="#why-this-project">Why</a> ·
-  <a href="#key-highlights">Highlights</a> ·
-  <a href="#installation">Install</a> ·
-  <a href="#usage-guide">Usage</a> ·
-  <a href="#faq">FAQ</a>
-</p>
+Delegating blind code reviews, adversarial critiques, or debugging tasks from Google Antigravity 2.0 Desktop, IDE, or `agy` CLI to local OpenAI Codex CLI runs into three concrete issues in existing setups.
 
-</div>
+1. Plugins ported from Claude Code often ship an `agents/` directory. In Antigravity, custom agents incur a 4x quota multiplier and clutter the agent selector.
+2. Newer Codex CLI versions removed the standalone `codex mcp-server` subcommand. Third-party MCP wrappers add a daemon layer that times out on 1 to 3 minute reviews or refactors.
+3. Upstream ports fail on Windows with `codex-cli 0.172+`. Node 24 throws `EINVAL` when spawning `.cmd` shims directly. `codex exec review --uncommitted` no longer accepts a custom `[PROMPT]`. `codex exec resume --last` rejects `-C` and `-s`. PowerShell 5.1 corrupts non-ASCII text unless encoding is validated. Plain `review` inherits `danger-full-access` from user config unless locked explicitly.
 
----
+### Comparison
 
-## Why This Project?
+| Aspect | This repo (pure skill) | Ported plugins with `agents/` | Third-party MCP wrappers | Ad-hoc raw CLI commands |
+| :--- | :--- | :--- | :--- | :--- |
+| Antigravity quota multiplier | 1x on main Agent | 4x on custom Agent | 1x | 1x |
+| Windows and Node 24 `.cmd` handling | Direct `codex.js` spawn | `EINVAL` or console flashes | Wrapper dependent | Quoting and newline errors |
+| 1 to 3 minute task stability | Native host async wakeup | `--background` child reaped | Frequent MCP timeouts | Stable |
+| Read-only review sandbox lock | Forced `read-only` | Inherits global config | Varies | Easy to omit flags |
+| `codex-cli 0.172+` support | Verified end to end | Argument conflicts | Often lags CLI releases | Inconsistent |
 
-If you want **Google Antigravity** (2.0 Desktop App, IDE, or `agy` CLI) to delegate blind code reviews, adversarial design critiques, or debugging tasks directly to your local **OpenAI Codex CLI**, existing options run into three practical walls:
+## What it does
 
-1. **Custom Agents trigger 4x quota overhead**: Ports that carry over Claude Code's `agents/` directory register custom Agents in Antigravity, costing **4x quota** and cluttering the Agent picker.
-2. **Official `codex mcp-server` has been removed**: Newer Codex CLI releases dropped the standalone `mcp-server` subcommand, and third-party MCP wrappers add an extra daemon layer that frequently times out on 1–3 minute deep reviews or refactors.
-3. **Windows + `codex-cli 0.172+` breakage in upstream ports**: Node 24 throws `EINVAL` when spawning `.cmd` shims without shell handling; `codex exec review --uncommitted` is now mutually exclusive with `[PROMPT]`; `codex exec resume --last` rejects `-C`/`-s`; PowerShell 5.1 causes silent encoding corruption; and plain `review` inherits `danger-full-access` from user config unless explicitly locked.
+### Pure skill loading
 
-### Approach Comparison
+- The plugin declares `agents: 0, skills: 1`. The main Agent loads `SKILL.md` only when your message references Codex. It adds no background context and no 4x agent charge.
+- All runner scripts stay inside `skills/codex/scripts/`. The same repository works for Antigravity plugin installs and `npx skills add`.
 
-| Dimension | **This Repo (Pure Skill)** | Ported Plugins with `agents/` | Third-Party Codex MCP Wrappers | Ad-Hoc Raw CLI Commands |
-| :--- | :---: | :---: | :---: | :---: |
-| **Antigravity Quota Multiplier** | **1x (Main Agent native)** | ⚠️ 4x (Custom Agent) | 1x | 1x |
-| **Windows / Node 24 `.cmd` Safety** | ✅ Direct `codex.js` spawn | ❌ `EINVAL` / popup flashes | ⚠️ Wrapper-dependent | ⚠️ Quoting & newline hazards |
-| **1–3 Min Long-Task Reliability** | ✅ Host native async wakeup | ⚠️ `--background` reaped | ❌ Frequent MCP timeouts | ✅ Reliable |
-| **OS-Level Read-Only Review Lock** | ✅ Forced `read-only` | ❌ Inherits global config | Varies | ⚠️ Easy to forget flags |
-| **`codex-cli 0.172+` Compatibility** | ✅ Live-verified end-to-end | ❌ Argument collisions | ⚠️ Often lags CLI | Hit-or-miss |
+### Windows and Codex 0.172+ hardening
 
----
+- The runner parses `.cmd` shims created by npm, pnpm, and yarn, handles `%dp0%`, `%~dp0`, and quoted paths with spaces, and spawns `codex.js` directly via `node` with `windowsHide: true`. That eliminates `EINVAL`, `[DEP0190]`, and console window flashes.
+- Prompts accept `--stdin` or `--prompt-file`. The decoder reads UTF-16LE and UTF-16BE by BOM and validates UTF-8 with `fatal: true` so CP936 mojibake from PowerShell 5.1 fails immediately.
 
-## Key Highlights
+### Sandbox locks and option safety
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>⚡ Pure Skill · Zero 4x Custom-Agent Overhead</h3>
-      <ul>
-        <li><strong>Strict <code>agents: 0, skills: 1</code></strong>: No custom agents bundled. The main Agent progressively loads <code>SKILL.md</code> only when you ask for Codex.</li>
-        <li><strong>Self-contained layout</strong>: Runner scripts live inside <code>skills/codex/scripts/</code>, working seamlessly for both <strong>Antigravity plugin installs</strong> and <strong><code>npx skills add</code></strong>.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🪟 Windows &amp; Codex 0.172+ Hardened</h3>
-      <ul>
-        <li><strong>Direct <code>codex.js</code> execution</strong>: Resolves npm / pnpm / yarn <code>.cmd</code> shims (<code>%dp0%</code>, <code>%~dp0</code>, quoted paths with spaces) directly via <code>node</code> with <code>windowsHide: true</code> — zero <code>EINVAL</code> or <code>[DEP0190]</code>.</li>
-        <li><strong>Strict encoding protection</strong>: Supports <code>--stdin</code> and <code>--prompt-file</code> with UTF-16LE/BE BOM decoding and <code>fatal: true</code> UTF-8 validation to stop CP936 mojibake cold.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🛡️ OS-Level Sandbox Lock &amp; Anti-Escalation</h3>
-      <ul>
-        <li><strong>Locked read-only reviews</strong>: Plain <code>review</code> explicitly injects <code>-c sandbox_mode="read-only"</code> so global <code>danger-full-access</code> config can never escalate a review.</li>
-        <li><strong>Safe option parsing</strong>: Stops parsing flags at the first positional arg (preventing embedded <code>--write</code> in prompts from escalating), rejects empty value flags (<code>--cwd ""</code>), and supports OS-verified bidirectional <code>--resume-last</code> sandbox changes.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🎯 Review · Adversarial Critique · Delegation</h3>
-      <ul>
-        <li><strong>Full review coverage</strong>: Uncommitted working-tree diffs, branch diffs (auto-detecting <code>origin/HEAD</code> / <code>main</code> / <code>master</code>), and committed design <code>adversarial-review</code> on clean repos.</li>
-        <li><strong>Full effort tiers &amp; clean outputs</strong>: Supports <code>--effort</code> up to <code>max</code> / <code>ultra</code>, captures clean final answers via <code>-o</code>, and includes a TOCTOU-safe job store + Windows <code>taskkill /T /F</code> cleanup for standalone terminals.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+- Plain `review` injects `-c sandbox_mode="read-only"` so a global `danger-full-access` config cannot turn a review into a write session.
+- Option parsing stops at the first positional token. That prevents `--write` inside prompt text from escalating permissions. Empty option values like `--cwd ""` raise an error instead of falling back. `--resume-last` supports verified bidirectional sandbox changes between runs.
 
----
+### Review, adversarial critique, and delegation
+
+- Supports uncommitted diffs, branch diffs with automatic detection of `origin/HEAD`, `main`, or `master`, and `adversarial-review` against committed design docs in clean repositories.
+- Supports `--effort` levels through `max` and `ultra`, extracts clean final answers via `-o`, and provides a TOCTOU-safe job store plus Windows `taskkill /T /F` tree cleanup for standalone terminal background jobs.
 
 ## Architecture
 
@@ -104,34 +59,37 @@ flowchart LR
     C -->|"Verbatim Final Output"| M
 ```
 
----
-
 ## Installation
 
 ### Prerequisites
 
-- **Node.js** `>= 18.18`
-- **OpenAI Codex CLI**: `npm install -g @openai/codex` (`0.172+` recommended)
-- **Authenticated session**: run `codex login` (ChatGPT subscription or OpenAI API key)
+- Node.js 18.18 or later.
+- OpenAI Codex CLI 0.172 or later. Install it with `npm install -g @openai/codex`.
+- An authenticated session via `codex login` with a ChatGPT subscription or OpenAI API key.
 
-### Option 1: Antigravity Global Plugin (Recommended — supports in-place `git pull`)
+### Antigravity global plugin install
 
-**Windows PowerShell:**
+This method allows in-place updates with `git pull`.
+
+Windows PowerShell:
+
 ```powershell
 git clone https://github.com/kk3ya03-star/codex-skill-antigravity.git "$env:USERPROFILE\.gemini\config\plugins\codex"
 ```
 
-**macOS / Linux:**
+macOS and Linux:
+
 ```bash
 git clone https://github.com/kk3ya03-star/codex-skill-antigravity.git ~/.gemini/config/plugins/codex
 ```
 
-**Update later:**
+Update later:
+
 ```powershell
 git -C "$env:USERPROFILE\.gemini\config\plugins\codex" pull
 ```
 
-### Option 2: `agy` CLI
+### Install with agy CLI
 
 ```bash
 git clone https://github.com/kk3ya03-star/codex-skill-antigravity.git
@@ -139,32 +97,30 @@ agy plugin install ./codex-skill-antigravity
 agy plugin validate ./codex-skill-antigravity --strict
 ```
 
-### Option 3: Standalone Agent Skill (`skills.sh`)
+### Install as a standalone skill
 
 ```bash
 npx skills add kk3ya03-star/codex-skill-antigravity
 ```
 
-### Verify Setup
+### Verify setup
 
-Ask Antigravity **"Check if Codex is set up"**, or run directly:
+Ask Antigravity "Check if Codex is set up", or run the check directly:
 
 ```powershell
 node "$env:USERPROFILE\.gemini\config\plugins\codex\skills\codex\scripts\codex-runner.mjs" setup
 ```
 
-`Ready: YES` confirms your CLI path and login state are ready.
+`Ready: YES` confirms the CLI path and authentication state are valid.
 
----
+## Usage guide
 
-## Usage Guide
+### Natural language triggers
 
-### 1. Natural Language Triggers (Stay on the Main Agent)
+Stay on Antigravity's default main Agent and ask for Codex directly:
 
-Keep using Antigravity's default **Main Agent** and simply mention Codex:
-
-| What you ask Antigravity | Underlying runner command | Sandbox |
-| :--- | :--- | :---: |
+| Prompt | Runner command | Sandbox |
+| :--- | :--- | :--- |
 | "Is Codex set up?" | `codex-runner.mjs setup` | Read-only check |
 | "Review my uncommitted changes with Codex" | `codex-runner.mjs review --cwd "<repo>"` | Forced `read-only` |
 | "Have Codex review this branch against `main`" | `codex-runner.mjs review --cwd "<repo>" --base main` | Forced `read-only` |
@@ -173,22 +129,20 @@ Keep using Antigravity's default **Main Agent** and simply mention Codex:
 | "Delegate fixing `src/parser.ts` edge cases to Codex" | `codex-runner.mjs task --cwd "<repo>" --write --stdin` | `workspace-write` |
 | "Have Codex continue from its previous run" | `codex-runner.mjs task --cwd "<repo>" --resume-last --stdin` | Explicit sandbox |
 
-### 2. Multi-Account Workflow with CC Switch
+### Switching multiple GPT accounts
 
-- **Instant tray switching (no restarts)**: Because every `codex exec` call launches a fresh CLI process, switching your ChatGPT official account card in [CC Switch](https://github.com/farion1231/cc-switch) takes effect immediately on the very next Antigravity delegation.
-- **Parallel isolated accounts**: Pass `--codex-home "<dir>"` to target an isolated `CODEX_HOME` profile for a specific invocation.
+- If you manage ChatGPT official accounts with [CC Switch](https://github.com/farion1231/cc-switch), switching accounts from the tray takes effect on the next Antigravity run without restarting terminals because each `codex exec` call starts a fresh CLI process.
+- If you isolate accounts in separate directories, pass `--codex-home "<dir>"` to override `CODEX_HOME` for that single run.
 
-### 3. Runner CLI Reference
+### Runner CLI reference
 
-| Command | Purpose | Common Flags |
+| Command | Purpose | Common flags |
 | :--- | :--- | :--- |
-| `setup` | Verify Codex CLI resolution & auth status | `--json`, `--codex-home <dir>` |
+| `setup` | Verify Codex CLI resolution and auth status | `--json`, `--codex-home <dir>` |
 | `review` | Read-only git diff code review | `--cwd <dir>`, `--base <ref>`, `--scope auto\|working-tree\|branch`, `--model`, `--effort` |
-| `adversarial-review` | Steerable design-challenge review (also works on clean repos with focus) | `--cwd <dir>`, `--base <ref>`, `--model`, `--effort`, `--stdin` / `--prompt-file <path>` |
-| `task` | Delegate diagnosis, blind review, or file edits | `--cwd <dir>`, `--write`, `--resume-last`, `--fresh`, `--model`, `--effort`, `--sandbox`, `--stdin` / `--prompt-file` |
-| `status` / `result` / `cancel` | Manage standalone terminal `--background` jobs | `[job-id]`, `--cwd <dir>`, `--all`, `--codex-home <dir>` |
-
----
+| `adversarial-review` | Steerable design-challenge review, also works on clean repos with focus | `--cwd <dir>`, `--base <ref>`, `--model`, `--effort`, `--stdin`, `--prompt-file <path>` |
+| `task` | Delegate diagnosis, blind review, or file edits | `--cwd <dir>`, `--write`, `--resume-last`, `--fresh`, `--model`, `--effort`, `--sandbox`, `--stdin`, `--prompt-file` |
+| `status`, `result`, `cancel` | Manage standalone terminal `--background` jobs | `[job-id]`, `--cwd <dir>`, `--all`, `--codex-home <dir>` |
 
 ## Layout
 
@@ -202,45 +156,41 @@ codex-skill-antigravity/
 │   └── codex/
 │       ├── SKILL.md                         # Main progressive-disclosure skill
 │       ├── references/
-│       │   └── prompting.md                 # On-demand GPT-5/6 prompt-shaping guide
+│       │   └── prompting.md                 # On-demand GPT-5/6 prompt guide
 │       └── scripts/
 │           ├── codex-runner.mjs             # Main runner entrypoint
 │           └── lib/
-│               ├── codex.mjs                # Direct Windows codex.js spawn & sandbox args
-│               ├── git.mjs                  # Git target detection & error differentiation
-│               └── jobs.mjs                 # TOCTOU-safe job store & process-tree kill
+│               ├── codex.mjs                # Direct Windows codex.js spawn and sandbox args
+│               ├── git.mjs                  # Git target detection and error differentiation
+│               └── jobs.mjs                 # TOCTOU-safe job store and process-tree kill
 ├── README.md                                # Simplified Chinese README
 ├── README_EN.md                             # English README
 └── LICENSE                                  # MIT License
 ```
 
----
-
 ## FAQ
 
 <details>
-<summary><strong>Q1: Do I need to switch Antigravity's Agent picker after installing?</strong></summary>
+<summary>Do I need to switch Antigravity's Agent picker after installing?</summary>
 
-No. This repository intentionally ships a **pure Skill** with zero custom agents (`agents: 0`). Stay on the default Main Agent — Codex is only invoked when you explicitly mention it, so normal chats incur zero extra overhead.
+No. This repository ships a pure skill with zero custom agents (`agents: 0`). Stay on the default main Agent. Codex runs only when you mention it, and normal chats incur no extra cost.
 </details>
 
 <details>
-<summary><strong>Q2: How do I avoid encoding issues with non-ASCII prompts on Windows PowerShell 5.1?</strong></summary>
+<summary>How do I avoid encoding issues with non-ASCII prompts on Windows PowerShell 5.1?</summary>
 
-- **Inside Antigravity**: `run_command` pipes UTF-8 cleanly to `--stdin`.
-- **With `--prompt-file`**: Always pass `-Encoding UTF8` when saving via PowerShell 5.1 `Set-Content` (otherwise PowerShell writes legacy codepage bytes, which the runner strictly rejects rather than sending mojibake); UTF-16LE files from `>` / `Out-File` are automatically decoded via BOM.
-- **In a standalone legacy PowerShell 5.1 window**: Run `$OutputEncoding = [Text.UTF8Encoding]::new($false)` before piping non-ASCII text to `--stdin`, or use PowerShell 7 (`pwsh`).
+- Inside Antigravity, `run_command` pipes UTF-8 to `--stdin` directly.
+- With `--prompt-file`, always pass `-Encoding UTF8` when saving files via PowerShell 5.1 `Set-Content`. Without it, PowerShell writes legacy codepage bytes, which the runner rejects rather than sending corrupted text. UTF-16LE files written by `>` or `Out-File` decode automatically via BOM.
+- In a standalone PowerShell 5.1 window, run `$OutputEncoding = [Text.UTF8Encoding]::new($false)` before piping non-ASCII text to `--stdin`, or use PowerShell 7 (`pwsh`).
 </details>
 
 <details>
-<summary><strong>Q3: Why shouldn't I use <code>--background</code> inside Antigravity's <code>run_command</code>?</strong></summary>
+<summary>Why should I avoid <code>--background</code> inside Antigravity's <code>run_command</code>?</summary>
 
-On Windows, Antigravity terminates detached child process trees when a `run_command` shell exits. `SKILL.md` therefore runs `codex-runner.mjs` in **foreground mode** inside Antigravity and lets Antigravity's own native async command runner wait for long Codex jobs (with automatic wakeup and zero polling). `--background` + `status/result/cancel` remain available for standalone terminal usage.
+On Windows, Antigravity kills detached child process trees when a `run_command` shell exits. `SKILL.md` therefore runs `codex-runner.mjs` in foreground mode inside Antigravity and relies on Antigravity's own async command runner to wake up when long Codex jobs finish. `--background`, `status`, `result`, and `cancel` are intended for standalone terminals.
 </details>
 
----
+## Credits and license
 
-## Credits & License
-
-- Adapted and Windows-hardened from [`vacuityv/codex-plugin-antigravity`](https://github.com/vacuityv/codex-plugin-antigravity) (inspired by OpenAI's [`openai/codex-plugin-cc`](https://github.com/openai/codex-plugin-cc)).
-- Licensed under the **[MIT License](./LICENSE)**.
+- Adapted and hardened for Windows from [vacuityv/codex-plugin-antigravity](https://github.com/vacuityv/codex-plugin-antigravity), inspired by OpenAI's [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
+- Licensed under the [MIT License](./LICENSE).
